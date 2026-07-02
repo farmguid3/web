@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruang Diskusi - Farmguide</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght=300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root { 
+            --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e;
+            --green-600: #16a34a; --green-700: #15803d; 
+            --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0; 
+            --gray-300: #cbd5e1; --gray-500: #64748b; --gray-700: #334155; --gray-800: #1e293b; 
+        }
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background-color: var(--gray-100); 
+            margin: 0; padding: 0; 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh;
+        }
+
+        /* Container Chat Room */
+        .chat-container { 
+            width: 100%; max-width: 600px; 
+            height: 90vh; 
+            background: white; 
+            border-radius: 24px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1); 
+            display: flex; flex-direction: column; 
+            overflow: hidden;
+        }
+
+        /* Header Chat */
+        .chat-header { 
+            background: var(--green-600); 
+            color: white; 
+            padding: 20px; 
+            display: flex; align-items: center; gap: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+        .chat-header h2 { margin: 0; font-size: 1.2rem; font-weight: 600; }
+        .chat-header p { margin: 0; font-size: 0.85rem; opacity: 0.8; }
+        
+        .back-btn { color: white; cursor: pointer; transition: transform 0.2s; }
+        .back-btn:hover { transform: scale(1.1); }
+
+        /* Area Daftar Chat */
+        .chat-box { 
+            flex: 1; 
+            padding: 20px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+            background: var(--gray-50);
+        }
+
+        /* Styling Balon Pesan */
+        .message-wrapper { display: flex; flex-direction: column; max-width: 75%; }
+        .message-sender { font-size: 0.75rem; font-weight: 600; color: var(--gray-500); margin-bottom: 4px; margin-left: 4px; }
+        
+        .message-bubble { 
+            padding: 12px 16px; 
+            border-radius: 16px; 
+            font-size: 0.95rem; 
+            line-height: 1.5; 
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .message-time { font-size: 0.65rem; color: var(--gray-500); margin-top: 4px; text-align: right; }
+
+        /* Chat Orang Lain (Kiri) */
+        .msg-other { align-self: flex-start; }
+        .msg-other .message-bubble { 
+            background: white; 
+            color: var(--gray-800); 
+            border: 1px solid var(--gray-200); 
+            border-bottom-left-radius: 4px; 
+        }
+
+        /* Chat Milik Sendiri (Kanan) */
+        .msg-self { align-self: flex-end; }
+        .msg-self .message-sender { display: none; /* Sembunyikan nama sendiri */ }
+        .msg-self .message-bubble { 
+            background: var(--green-100); 
+            color: var(--green-800); 
+            border-bottom-right-radius: 4px; 
+        }
+
+        /* Input Chat Box di Bawah */
+        .chat-input-area { 
+            padding: 16px 20px; 
+            background: white; 
+            border-top: 1px solid var(--gray-200); 
+            display: flex; gap: 12px; align-items: center; 
+        }
+        
+        .chat-input { 
+            flex: 1; 
+            padding: 14px 20px; 
+            border: 1px solid var(--gray-200); 
+            border-radius: 30px; 
+            font-family: inherit; font-size: 0.95rem; 
+            transition: all 0.3s; 
+            outline: none;
+        }
+        .chat-input:focus { border-color: var(--green-500); box-shadow: 0 0 0 3px var(--green-50); }
+
+        .btn-send { 
+            background: var(--green-600); 
+            color: white; 
+            border: none; 
+            width: 48px; height: 48px; 
+            border-radius: 50%; 
+            display: flex; justify-content: center; align-items: center; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+        }
+        .btn-send:hover { background: var(--green-700); transform: scale(1.05); }
+        .btn-send:disabled { background: var(--gray-300); cursor: not-allowed; transform: none; }
+
+        /* Loading */
+        .loading-chat { text-align: center; color: var(--gray-500); font-size: 0.9rem; margin: auto; }
+
+        @media (max-width: 600px) {
+            .chat-container { height: 100vh; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <i data-lucide="arrow-left" class="back-btn" onclick="window.location.href='index.html'"></i>
+            <div>
+                <h2>Ruang Diskusi Global</h2>
+                <p>Tanya jawab bersama semua petani</p>
+            </div>
+        </div>
+
+        <div id="chat-box" class="chat-box">
+            <div class="loading-chat">Memuat percakapan...</div>
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="msg-input" class="chat-input" placeholder="Tulis pesan Anda di sini..." autocomplete="off">
+            <button id="btn-send" class="btn-send"><i data-lucide="send"></i></button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        // --- KONFIGURASI FIREBASE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCOdMX5y27KYI-Sko82wUV89AzG8yJSMxY",
+            authDomain: "farmguide-62827.firebaseapp.com",
+            projectId: "farmguide-62827",
+            storageBucket: "farmguide-62827.firebasestorage.app",
+            messagingSenderId: "407792688035",
+            appId: "1:407792688035:web:d21abc766dc4589fe11816",
+            measurementId: "G-JD66VYW3EG"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        lucide.createIcons();
+
+        let currentUserId = null;
+        let currentUserName = "Anonim";
+
+        const chatBox = document.getElementById('chat-box');
+        const msgInput = document.getElementById('msg-input');
+        const btnSend = document.getElementById('btn-send');
+
+        // 1. Cek Login User
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUserId = user.uid;
+                currentUserName = user.displayName || "Petani";
+                loadRealtimeChat();
+            } else {
+                alert("Silakan login terlebih dahulu untuk mengakses ruang diskusi.");
+                window.location.href = "index.html"; 
+            }
+        });
+
+        // 2. MENDENGARKAN PESAN SECARA REAL-TIME (onSnapshot)
+        function loadRealtimeChat() {
+            // Mengarah ke koleksi 'chat_global' dan mengurutkan berdasarkan waktu terlama ke terbaru
+            db.collection("chat_global")
+              .orderBy("waktu", "asc")
+              .onSnapshot((snapshot) => {
+                  chatBox.innerHTML = ''; // Bersihkan box chat dulu
+                  
+                  if (snapshot.empty) {
+                      chatBox.innerHTML = '<div class="loading-chat">Belum ada percakapan. Jadilah yang pertama menyapa!</div>';
+                      return;
+                  }
+
+                  snapshot.forEach((doc) => {
+                      const data = doc.data();
+                      renderMessage(data);
+                  });
+
+                  // Otomatis scroll ke bawah (pesan terbaru) setiap ada pesan masuk
+                  chatBox.scrollTop = chatBox.scrollHeight;
+              }, (error) => {
+                  console.error("Gagal memuat chat:", error);
+              });
+        }
+
+        // 3. Menampilkan Balon Chat ke Layar
+        function renderMessage(data) {
+            const isSelf = data.userId === currentUserId; // Cek apakah pesan dikirim oleh diri sendiri
+            
+            // Format waktu menjadi HH:MM (Contoh: 14:30)
+            let timeString = "";
+            if (data.waktu) {
+                const date = data.waktu.toDate();
+                timeString = date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `message-wrapper ${isSelf ? 'msg-self' : 'msg-other'}`;
+
+            wrapper.innerHTML = `
+                <div class="message-sender">${data.namaUser}</div>
+                <div class="message-bubble">
+                    ${data.pesan}
+                    <div class="message-time">${timeString}</div>
+                </div>
+            `;
+
+            chatBox.appendChild(wrapper);
+        }
+
+        // 4. MENGIRIM PESAN KE FIREBASE
+        async function sendMessage() {
+            const teksPesan = msgInput.value.trim();
+            if (teksPesan === "") return;
+
+            // Kunci tombol kirim sementara menghindari spam klik
+            btnSend.disabled = true;
+            msgInput.value = ""; 
+
+            try {
+                await db.collection("chat_global").add({
+                    userId: currentUserId,
+                    namaUser: currentUserName,
+                    pesan: teksPesan,
+                    waktu: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } catch (error) {
+                console.error("Gagal mengirim pesan:", error);
+                alert("Gagal mengirim pesan, coba lagi.");
+            } finally {
+                btnSend.disabled = false;
+                msgInput.focus();
+            }
+        }
+
+        // Event Listener untuk Tombol Kirim & Tombol Enter
+        btnSend.addEventListener('click', sendMessage);
+        msgInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+    </script>
+</body>
+</html>
