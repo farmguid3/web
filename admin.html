@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Input Modul Edukasi</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght=300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --green-600: #16a34a;
+            --green-700: #15803d;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--gray-100);
+            color: var(--gray-800);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            border-bottom: 2px dashed var(--gray-200);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header h2 {
+            margin: 0;
+            color: var(--green-700);
+            font-size: 1.5rem;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label.title-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .form-control:focus {
+            border-color: var(--green-600);
+            box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+        }
+        textarea.form-control {
+            resize: vertical;
+        }
+        
+        /* Gaya Khusus Checkbox Kategori */
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--gray-200);
+            margin-bottom: 12px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .checkbox-item input[type="checkbox"] {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--green-600);
+        }
+        .add-category-wrapper {
+            display: flex;
+            gap: 8px;
+        }
+        .add-category-wrapper input {
+            flex: 1;
+            padding: 10px 14px;
+        }
+        .btn-add {
+            background: var(--gray-700);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-add:hover { background: var(--gray-800); }
+
+        /* Gaya Khusus Quill Editor (Google Docs look) */
+        .ql-toolbar {
+            background: #f9fafb;
+            border-radius: 8px 8px 0 0;
+            border-color: var(--gray-300) !important;
+            font-family: 'Poppins', sans-serif;
+        }
+        #editor-container {
+            height: 350px;
+            background: white;
+            border-radius: 0 0 8px 8px;
+            border-color: var(--gray-300) !important;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+        }
+        .ql-editor p {
+            margin-bottom: 1em;
+            line-height: 1.7;
+        }
+        
+        .row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .btn-submit {
+            background: var(--green-600);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 30px;
+        }
+        .btn-submit:hover {
+            background: var(--green-700);
+        }
+        .btn-submit:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .alert-success {
+            background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;
+        }
+        .alert-error {
+            background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
+        }
+        @media (max-width: 600px) {
+            .row-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <i data-lucide="database" style="color: var(--green-600); width: 32px; height: 32px;"></i>
+            <h2>Input Modul Edukasi (Admin)</h2>
+        </div>
+
+        <div id="alert-box" class="alert"></div>
+
+        <form id="form-input">
+            <div class="form-group">
+                <label class="title-label">Judul Modul</label>
+                <input type="text" id="val-judul" class="form-control" placeholder="Contoh: Teknik Pengairan Sawah Kering" required>
+            </div>
+
+            <div class="form-group">
+                <label class="title-label">Kategori (Bisa pilih lebih dari 1)</label>
+                <div id="checkbox-container" class="checkbox-grid">
+                    <label class="checkbox-item"><input type="checkbox" value="Irigasi"> Irigasi</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Hama & Penyakit"> Hama & Penyakit</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Pupuk & Nutrisi"> Pupuk & Nutrisi</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Benih & Pembibitan"> Benih & Bibit</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Cuaca & Iklim"> Cuaca & Iklim</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Panen"> Panen</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Pasca Panen"> Pasca Panen</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Teknologi Tani"> Teknologi Tani</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Alat Pertanian"> Alat Pertanian</label>
+                    <label class="checkbox-item"><input type="checkbox" value="Pemasaran"> Pemasaran</label>
+                </div>
+                
+                <div class="add-category-wrapper">
+                    <input type="text" id="new-category" class="form-control" style="border-radius: 8px;" placeholder="Tulis kategori baru lainnya...">
+                    <button type="button" id="btn-add-cat" class="btn-add">
+                        <i data-lucide="plus"></i> Tambah
+                    </button>
+                </div>
+            </div>
+
+            <div class="row-grid">
+                <div class="form-group">
+                    <label class="title-label">Perkiraan Durasi</label>
+                    <input type="text" id="val-durasi" class="form-control" placeholder="Contoh: 5 menit membaca" required>
+                </div>
+                <div class="form-group">
+                    <label class="title-label">Tingkat / Level</label>
+                    <select id="val-level" class="form-control" required>
+                        <option value="Pemula">Pemula</option>
+                        <option value="Menengah">Menengah</option>
+                        <option value="Lanjutan">Lanjutan</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="title-label">Deskripsi Singkat (Maks 150 huruf)</label>
+                <textarea id="val-deskripsi" class="form-control" rows="2" placeholder="Sinopsis yang akan muncul di kartu modul depan..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="title-label">Isi Materi Lengkap</label>
+                <div id="editor-container"></div>
+            </div>
+
+            <button type="submit" id="btn-submit" class="btn-submit">
+                <i data-lucide="send"></i> Kirim Data ke Firebase
+            </button>
+        </form>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+    <script>
+        // Inisialisasi Ikon
+        lucide.createIcons();
+
+        // ==========================================
+        // 1. PENGATURAN QUILL EDITOR (Google Docs look)
+        // ==========================================
+        var quill = new Quill('#editor-container', {
+            theme: 'snow',
+            placeholder: 'Tuliskan materi edukasi Anda di sini dengan gaya profesional...',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],        
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ 'color': [] }, { 'background': [] }],          
+                    ['blockquote', 'code-block'],
+                    ['link', 'image'],
+                    ['clean']                                         
+                ]
+            }
+        });
+
+        // ==========================================
+        // 2. LOGIKA TAMBAH KATEGORI DINAMIS
+        // ==========================================
+        const btnAddCat = document.getElementById('btn-add-cat');
+        const inputNewCat = document.getElementById('new-category');
+        const checkboxContainer = document.getElementById('checkbox-container');
+
+        btnAddCat.addEventListener('click', () => {
+            const val = inputNewCat.value.trim();
+            if(val) {
+                // Buat elemen label & checkbox baru
+                const label = document.createElement('label');
+                label.className = 'checkbox-item';
+                
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = val;
+                cb.checked = true; // Langsung dicentang
+                
+                label.appendChild(cb);
+                label.appendChild(document.createTextNode(' ' + val));
+                
+                checkboxContainer.appendChild(label);
+                
+                // Kosongkan input
+                inputNewCat.value = '';
+            }
+        });
+
+        // ==========================================
+        // 3. KONFIGURASI FIREBASE
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCOdMX5y27KYI-Sko82wUV89AzG8yJSMxY",
+            authDomain: "farmguide-62827.firebaseapp.com",
+            projectId: "farmguide-62827",
+            storageBucket: "farmguide-62827.firebasestorage.app",
+            messagingSenderId: "407792688035",
+            appId: "1:407792688035:web:d21abc766dc4589fe11816",
+            measurementId: "G-JD66VYW3EG"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+
+        // ==========================================
+        // 4. LOGIKA FORM SUBMIT
+        // ==========================================
+        const form = document.getElementById("form-input");
+        const btnSubmit = document.getElementById("btn-submit");
+        const alertBox = document.getElementById("alert-box");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            // Ambil semua kategori yang dicentang
+            const checkedBoxes = document.querySelectorAll('#checkbox-container input[type="checkbox"]:checked');
+            const kategoriArray = Array.from(checkedBoxes).map(cb => cb.value);
+
+            // Validasi Kategori
+            if (kategoriArray.length === 0) {
+                showAlert("error", "Silakan pilih atau tambahkan minimal 1 kategori!");
+                return;
+            }
+
+            // Validasi Isi Materi (Quill)
+            const isi_materi = quill.root.innerHTML;
+            const textPlain = quill.getText().trim();
+            if (textPlain.length === 0) {
+                showAlert("error", "Isi materi tidak boleh kosong!");
+                return;
+            }
+
+            // Ambil input lain
+            const judul = document.getElementById("val-judul").value.trim();
+            const durasi = document.getElementById("val-durasi").value.trim();
+            const level = document.getElementById("val-level").value;
+            const deskripsi = document.getElementById("val-deskripsi").value.trim();
+
+            try {
+                // UI Loading
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = `<i data-lucide="loader-2" class="spin-icon"></i> Sedang Menyimpan...`;
+                lucide.createIcons();
+
+                // Simpan ke Firestore
+                // Catatan: Kategori sekarang disimpan sebagai ARRAY (karena bisa lebih dari 1)
+                await db.collection("isi_modul").add({
+                    judul: judul,
+                    kategori: kategoriArray, 
+                    durasi: durasi,
+                    level: level,
+                    deskripsi: deskripsi,
+                    isi_materi: isi_materi,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showAlert("success", "Berhasil! Modul telah disimpan ke Firebase.");
+                
+                // Reset form
+                form.reset();
+                quill.setContents([]); // Kosongkan editor
+                // Uncheck semua box
+                document.querySelectorAll('#checkbox-container input').forEach(cb => cb.checked = false);
+
+            } catch (error) {
+                console.error("Kesalahan:", error);
+                showAlert("error", "Gagal menyimpan! Silakan cek koneksi atau rules Firestore Anda.");
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = `<i data-lucide="send"></i> Kirim Data ke Firebase`;
+                lucide.createIcons();
+            }
+        });
+
+        // Fungsi Menampilkan Notifikasi
+        function showAlert(type, msg) {
+            alertBox.style.display = "flex";
+            alertBox.className = `alert alert-${type}`;
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            alertBox.innerHTML = `<i data-lucide="${icon}"></i> <span>${msg}</span>`;
+            lucide.createIcons();
+            
+            // Sembunyikan setelah 5 detik
+            setTimeout(() => alertBox.style.display = "none", 5000);
+        }
+    </script>
+</body>
+</html>

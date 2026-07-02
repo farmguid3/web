@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Membaca Modul - Farmguide</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght=300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root { --green-600: #16a34a; --green-700: #15803d; --gray-100: #f3f4f6; --gray-200: #e5e7eb; --gray-600: #4b5563; --gray-800: #1f2937; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--gray-100); color: var(--gray-800); margin: 0; padding: 0; line-height: 1.7; }
+        .reader-container { max-width: 700px; margin: 40px auto; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .back-btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--gray-600); font-weight: 500; margin-bottom: 24px; transition: color 0.3s; }
+        .back-btn:hover { color: var(--green-600); }
+        .modul-header { margin-bottom: 32px; border-bottom: 2px solid var(--gray-200); padding-bottom: 16px; }
+        .modul-title { font-size: 2rem; font-weight: 700; color: var(--green-700); margin: 0 0 12px 0; line-height: 1.3; }
+        .modul-meta { display: flex; gap: 16px; font-size: 0.9rem; color: var(--gray-600); }
+        .modul-meta span { background: var(--gray-100); padding: 4px 12px; border-radius: 20px; }
+        .modul-content p { margin-bottom: 20px; font-size: 1.05rem; }
+        .btn-next { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--green-600); color: white; border: none; padding: 14px 24px; border-radius: 12px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 1rem; cursor: pointer; margin-top: 32px; transition: background 0.3s; }
+        .btn-next:hover { background: var(--green-700); }
+        .btn-finish { background: var(--gray-800); }
+        .btn-finish:hover { background: black; }
+        #loading-state { text-align: center; padding: 60px 0; color: var(--gray-600); }
+    </style>
+</head>
+<body>
+    <div class="reader-container">
+        <a href="index.html" class="back-btn"><i data-lucide="arrow-left"></i> Kembali</a>
+        <div id="loading-state"><i data-lucide="loader-2" class="spin-icon" style="width: 40px; height: 40px; margin-bottom: 16px; color: var(--green-600);"></i><p>Sedang menyiapkan modul...</p></div>
+        
+        <div id="modul-area" style="display: none;">
+            <div class="modul-header">
+                <h1 id="m-title" class="modul-title">Memuat Judul...</h1>
+                <div class="modul-meta">
+                    <span id="m-category">Kategori</span>
+                    <span id="m-level">Level</span>
+                </div>
+            </div>
+            <div id="m-content" class="modul-content"></div>
+            <button id="btn-lanjut" class="btn-next">Lanjut Membaca <i data-lucide="arrow-down"></i></button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script> 
+    
+    <script>
+        lucide.createIcons();
+        const urlParams = new URLSearchParams(window.location.search);
+        const moduleId = urlParams.get('id');
+
+        let allParagraphs = [];
+        let currentIndex = 0;
+        const paragraphsPerView = 4;
+        let moduleTitle = "Tanpa Judul";
+        
+        // Pelacak Waktu (Stopwatch)
+        let timeStart = Date.now();
+        let currentUserDocId = null;
+
+        const contentContainer = document.getElementById('m-content');
+        const btnLanjut = document.getElementById('btn-lanjut');
+
+        // 1. Cek User Aktif Dulu, Baru Ambil Modul
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                const cleanName = (user.displayName || "Petani").replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
+                currentUserDocId = `${user.uid}_${cleanName}`;
+                fetchModulDetail(); // Panggil modul di sini agar ID User dipastikan sudah ada
+            } else {
+                window.location.href = "index.html"; // Kembali jika belum login
+            }
+        });
+
+        // 2. Ambil Modul & Langsung Catat "Baru Dibuka"
+        async function fetchModulDetail() {
+            if (!moduleId) return;
+            try {
+                const docRef = await db.collection("isi_modul").doc(moduleId).get();
+                if (docRef.exists) {
+                    const data = docRef.data();
+                    moduleTitle = data.judul;
+                    document.getElementById('m-title').innerText = moduleTitle;
+                    document.getElementById('m-category').innerText = Array.isArray(data.kategori) ? data.kategori.join(", ") : data.kategori;
+                    document.getElementById('m-level').innerText = data.level;
+
+                    const rawText = data.isi_materi || "";
+                    allParagraphs = rawText.split(/\r?\n/).filter(p => p.trim() !== "");
+
+                    document.getElementById('loading-state').style.display = "none";
+                    document.getElementById('modul-area').style.display = "block";
+                    showNextParagraphs();
+                    
+                    // LANGSUNG CATAT RIWAYAT saat modul berhasil terbuka
+                    recordModuleOpened();
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        // 3. Tampilkan Paragraf
+        function showNextParagraphs() {
+            const chunk = allParagraphs.slice(currentIndex, currentIndex + paragraphsPerView);
+            chunk.forEach(text => {
+                const p = document.createElement('p');
+                p.innerHTML = text;
+                contentContainer.appendChild(p);
+            });
+            currentIndex += paragraphsPerView;
+
+            if (currentIndex >= allParagraphs.length) {
+                btnLanjut.innerHTML = `Selesai Membaca <i data-lucide="check-circle"></i>`;
+                btnLanjut.className = "btn-next btn-finish";
+                
+                // Saat tombol selesai ditekan, catat data ke Firebase
+                btnLanjut.onclick = async () => {
+                    btnLanjut.innerHTML = `<i data-lucide="loader-2" class="spin-icon"></i> Menyimpan Riwayat...`;
+                    await saveReadingData();
+                    window.location.href = "index.html"; 
+                };
+            }
+            lucide.createIcons();
+        }
+
+        btnLanjut.onclick = () => {
+            showNextParagraphs();
+            window.scrollBy({ top: 300, behavior: 'smooth' }); 
+        };
+
+        // 4. FUNGSI BARU: Menyimpan riwayat bahwa modul sudah DIBUKA
+        async function recordModuleOpened() {
+            if (!currentUserDocId || !moduleId) return;
+            const historyRef = db.collection("users").doc(currentUserDocId).collection("riwayat_baca").doc(moduleId);
+            try {
+                await historyRef.set({
+                    judul: moduleTitle,
+                    lastRead: firebase.firestore.FieldValue.serverTimestamp(),
+                    // increment(0) artinya: buat dokumennya jika belum ada, tapi jangan tambah angka
+                    readCount: firebase.firestore.FieldValue.increment(0) 
+                }, { merge: true });
+            } catch (error) { console.error("Gagal catat modul dibuka:", error); }
+        }
+
+        // 5. Fungsi LAMA: Menyimpan riwayat SELESAI & Durasi
+        async function saveReadingData() {
+            if (!currentUserDocId || !moduleId) return;
+            
+            // Hitung durasi membaca dalam hitungan detik
+            const timeSpentSeconds = Math.floor((Date.now() - timeStart) / 1000);
+            const userRef = db.collection("users").doc(currentUserDocId);
+            const historyRef = userRef.collection("riwayat_baca").doc(moduleId);
+
+            try {
+                // Tambah durasi membaca ke profil pengguna
+                await userRef.set({
+                    totalWaktuMembaca: firebase.firestore.FieldValue.increment(timeSpentSeconds)
+                }, { merge: true });
+
+                // Update sub-koleksi riwayat: catat timestamp baru dan tambah +1x Selesai
+                await historyRef.set({
+                    judul: moduleTitle,
+                    lastRead: firebase.firestore.FieldValue.serverTimestamp(),
+                    readCount: firebase.firestore.FieldValue.increment(1) 
+                }, { merge: true });
+
+            } catch (error) { console.error("Gagal simpan riwayat selesai:", error); }
+        }
+    </script>
+</body>
+</html>
